@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1018">
+  <meta name="description" content="Benchie: The Lab Keeper is an interactive engineering workspace for electronics, robotics and makers, featuring component references, circuit calculators, pinout guides, project management and lab notes.">
+   <title>Benchie: The Lab Keeper</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1018;
+      --sidebar: #0d131d;
+      --panel: #111a27;
+      --panel-2: #152131;
+      --panel-3: #1a293a;
+      --line: rgba(169, 191, 216, .12);
+      --line-strong: rgba(169, 191, 216, .22);
+      --text: #e9f1fa;
+      --muted: #8fa2b8;
+      --subtle: #63768d;
+      --accent: #6ee7d2;
+      --accent-2: #68a8ff;
+      --accent-dim: rgba(110, 231, 210, .12);
+      --blue-dim: rgba(104, 168, 255, .13);
+      --orange: #ffbd76;
+      --red: #ff8585;
+      --green: #8ee2a9;
+      --radius: 18px;
+      --shadow: 0 18px 50px rgba(0, 0, 0, .22);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .app-shell { min-height: 100vh; }
+    .sidebar { width: 248px; position: fixed; inset: 0 auto 0 0; z-index: 20; display: flex; flex-direction: column; padding: 26px 17px 18px; background: var(--sidebar); border-right: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 0 10px 30px; }
+    .brand-mark { width: 39px; height: 39px; display: grid; place-items: center; border-radius: 13px; color: #071511; background: linear-gradient(135deg, var(--accent), #8fc8ff); box-shadow: 0 8px 24px rgba(110, 231, 210, .16); }
+    .brand-mark svg { width: 22px; height: 22px; }
+    .brand-name { font-size: 16px; font-weight: 800; letter-spacing: .13em; }
+    .brand-tag { margin-top: 3px; color: var(--subtle); font-size: 9px; letter-spacing: .19em; font-weight: 700; }
+    .nav-label { padding: 0 12px; margin: 8px 0 10px; color: #5f7288; font-size: 10px; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-button { width: 100%; min-height: 45px; border: 1px solid transparent; border-radius: 12px; display: flex; align-items: center; gap: 12px; padding: 0 12px; background: transparent; color: var(--muted); text-align: left; font-size: 13px; font-weight: 650; transition: .18s ease; }
+    .nav-button:hover { background: rgba(255,255,255,.035); color: var(--text); }
+    .nav-button.active { color: var(--accent); background: var(--accent-dim); border-color: rgba(110,231,210,.12); }
+    .nav-icon { width: 19px; height: 19px; display: grid; place-items: center; color: currentColor; }
+    .nav-icon svg { width: 18px; height: 18px; }
+    .sidebar-bottom { margin-top: auto; }
+    .sidebar-tip { border: 1px solid var(--line); background: linear-gradient(145deg, rgba(110,231,210,.08), rgba(104,168,255,.045)); border-radius: 15px; padding: 15px; }
+    .tip-label { color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    .sidebar-tip p { color: #a5b5c8; font-size: 11px; line-height: 1.6; margin: 9px 0 0; }
+    .sidebar-foot { color: #56677b; font-size: 10px; padding: 17px 9px 0; }
+    .main { margin-left: 248px; min-height: 100vh; padding: 0 42px 55px; }
+    .topbar { height: 88px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--line); }
+    .breadcrumbs { color: var(--muted); font-size: 12px; }
+    .breadcrumbs strong { color: var(--text); font-weight: 650; }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .date-pill { border: 1px solid var(--line); border-radius: 999px; padding: 9px 13px; color: var(--muted); font-size: 11px; }
+    .avatar { width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; color: #081713; background: linear-gradient(135deg, var(--accent), #8fc8ff); font-size: 11px; font-weight: 900; }
+    .page { display: none; padding-top: 32px; animation: rise .22s ease both; }
+    .page.active { display: block; }
+    @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .eyebrow { color: var(--accent); font-size: 10px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+    h1 { margin: 9px 0 8px; font-size: clamp(28px, 3vw, 39px); line-height: 1.12; letter-spacing: -.045em; }
+    h2 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+    h3 { margin: 0; font-size: 14px; }
+    p { color: var(--muted); }
+    .page-intro { max-width: 720px; color: var(--muted); font-size: 13px; line-height: 1.7; margin: 0; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin: 31px 0 15px; }
+    .section-heading p { margin: 6px 0 0; font-size: 11px; }
+    .hero { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(230px, .65fr); gap: 20px; min-height: 260px; padding: 30px; margin-top: 24px; border: 1px solid rgba(110,231,210,.16); border-radius: 23px; background: radial-gradient(circle at 82% 25%, rgba(75,164,190,.22), transparent 30%), linear-gradient(115deg, #142535, #111c2a 60%, #132536); box-shadow: var(--shadow); }
+    .hero::after { content: ""; position: absolute; z-index: -1; width: 310px; height: 310px; right: 2%; top: -100px; border: 1px solid rgba(110,231,210,.14); border-radius: 50%; box-shadow: 0 0 0 25px rgba(110,231,210,.025), 0 0 0 55px rgba(110,231,210,.02), inset 0 0 60px rgba(110,231,210,.045); }
+    .hero-copy { align-self: center; max-width: 600px; }
+    .hero h2 { margin-top: 12px; font-size: clamp(28px, 3.1vw, 42px); letter-spacing: -.055em; line-height: 1.08; }
+    .hero-copy p { max-width: 490px; font-size: 12px; line-height: 1.75; margin: 13px 0 20px; }
+    .hero-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+    .hero-art { align-self: center; justify-self: center; width: 190px; height: 170px; position: relative; display: grid; place-items: center; }
+    .chip-outer { width: 130px; height: 130px; position: relative; display: grid; place-items: center; border: 1px solid rgba(110,231,210,.35); border-radius: 27px; background: linear-gradient(145deg, rgba(110,231,210,.13), rgba(104,168,255,.07)); transform: rotate(-9deg); box-shadow: 0 0 55px rgba(110,231,210,.12), inset 0 0 25px rgba(110,231,210,.08); }
+    .chip-inner { width: 70px; height: 70px; display: grid; place-items: center; border: 1px solid rgba(110,231,210,.4); border-radius: 18px; color: var(--accent); background: rgba(8,18,27,.8); }
+    .chip-inner svg { width: 39px; height: 39px; }
+    .chip-line { position: absolute; background: var(--accent); opacity: .65; }
+    .chip-line.top, .chip-line.bottom { width: 1px; height: 22px; left: 50%; }
+    .chip-line.top { top: -22px; } .chip-line.bottom { bottom: -22px; }
+    .chip-line.left, .chip-line.right { height: 1px; width: 22px; top: 50%; }
+    .chip-line.left { left: -22px; } .chip-line.right { right: -22px; }
+    .button { min-height: 38px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 10px; color: var(--text); background: rgba(255,255,255,.035); font-size: 11px; font-weight: 750; transition: .18s ease; }
+    .button:hover { border-color: rgba(110,231,210,.35); background: rgba(110,231,210,.08); transform: translateY(-1px); }
+    .button.primary { color: #071713; border-color: transparent; background: var(--accent); }
+    .button.primary:hover { background: #8bf1df; }
+    .button.small { min-height: 31px; padding: 0 10px; font-size: 10px; }
+    .button.danger { color: var(--red); border-color: rgba(255,133,133,.2); }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+    .stat-card, .panel, .tool-card, .component-card, .project-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+    .stat-card { display: flex; align-items: center; gap: 13px; min-height: 90px; padding: 17px; }
+    .stat-icon { flex: 0 0 37px; width: 37px; height: 37px; display: grid; place-items: center; border-radius: 12px; color: var(--accent); background: var(--accent-dim); }
+    .stat-icon.blue { color: var(--accent-2); background: var(--blue-dim); }
+    .stat-icon.orange { color: var(--orange); background: rgba(255,189,118,.1); }
+    .stat-icon svg { width: 18px; height: 18px; }
+    .stat-value { font-size: 20px; font-weight: 800; letter-spacing: -.04em; }
+    .stat-label { color: var(--muted); font-size: 10px; margin-top: 3px; }
+    .two-col { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr); gap: 15px; }
+    .panel { padding: 19px; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+    .panel-head .sub { color: var(--muted); font-size: 10px; }
+    .activity-list { display: grid; gap: 13px; }
+    .activity-row { display: flex; align-items: center; gap: 11px; }
+    .activity-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px rgba(110,231,210,.3); }
+    .activity-row strong { display: block; font-size: 11px; font-weight: 700; }
+    .activity-row span { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .quick-card { min-height: 95px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 13px; text-align: left; border: 1px solid var(--line); border-radius: 13px; color: var(--text); background: var(--panel-2); transition: .18s ease; }
+    .quick-card:hover { border-color: rgba(110,231,210,.35); transform: translateY(-2px); }
+    .quick-card .quick-icon { color: var(--accent); font-size: 17px; }
+    .quick-card strong { font-size: 11px; }
+    .quick-card span:last-child { color: var(--muted); font-size: 9px; }
+    .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+    .search-wrap { min-width: 210px; flex: 1; position: relative; }
+    .search-wrap svg { position: absolute; left: 12px; top: 50%; width: 15px; height: 15px; transform: translateY(-50%); color: var(--subtle); pointer-events: none; }
+    .field, .select, .textarea { width: 100%; border: 1px solid var(--line-strong); border-radius: 10px; color: var(--text); background: #0d1622; }
+    .field, .select { min-height: 40px; padding: 0 12px; font-size: 11px; }
+    .search-wrap .field { padding-left: 36px; }
+    .textarea { min-height: 160px; padding: 13px; resize: vertical; font-size: 12px; line-height: 1.7; }
+    .field::placeholder, .textarea::placeholder { color: #60738a; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 7px; margin: 17px 0; }
+    .filter-button { min-height: 31px; padding: 0 11px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); font-size: 10px; font-weight: 700; }
+    .filter-button.active, .filter-button:hover { color: var(--accent); border-color: rgba(110,231,210,.28); background: var(--accent-dim); }
+    .component-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .component-card { min-height: 172px; padding: 16px; text-align: left; color: var(--text); transition: .18s ease; }
+    .component-card:hover { transform: translateY(-3px); border-color: rgba(110,231,210,.32); background: #142131; }
+    .component-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .component-symbol { width: 37px; height: 37px; display: grid; place-items: center; border-radius: 11px; color: var(--accent); background: var(--accent-dim); font-size: 16px; font-weight: 800; }
+    .tag { padding: 5px 7px; border-radius: 6px; color: #9bb4ce; background: rgba(143,162,184,.09); font-size: 8px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+    .component-card h3 { margin-top: 14px; font-size: 13px; }
+    .component-card p { min-height: 33px; margin: 6px 0 11px; font-size: 10px; line-height: 1.55; }
+    .component-meta { display: flex; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 9px; }
+    .empty-state { padding: 30px 18px; border: 1px dashed var(--line-strong); border-radius: 15px; color: var(--muted); text-align: center; font-size: 11px; line-height: 1.7; }
+    .calc-layout { display: grid; grid-template-columns: minmax(250px, .75fr) minmax(0, 1.25fr); gap: 15px; margin-top: 24px; }
+    .calc-options { display: grid; gap: 8px; align-content: start; }
+    .calc-option { display: flex; align-items: center; gap: 11px; min-height: 62px; padding: 12px; border: 1px solid var(--line); border-radius: 13px; color: var(--text); background: var(--panel); text-align: left; }
+    .calc-option.active { border-color: rgba(110,231,210,.35); background: var(--accent-dim); }
+    .calc-option .option-icon { width: 33px; height: 33px; display: grid; place-items: center; border-radius: 10px; color: var(--accent); background: rgba(110,231,210,.09); font-size: 15px; }
+    .calc-option strong { display: block; font-size: 11px; }
+    .calc-option small { display: block; color: var(--muted); margin-top: 3px; font-size: 9px; }
+    .calc-workspace { min-height: 370px; }
+    .calc-formula { margin: 12px 0 18px; padding: 13px 15px; border: 1px solid rgba(110,231,210,.14); border-radius: 11px; color: var(--accent); background: rgba(110,231,210,.055); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+    .form-field label { display: block; margin-bottom: 7px; color: var(--muted); font-size: 10px; font-weight: 700; }
+    .result-box { margin-top: 18px; padding: 18px; border: 1px solid rgba(110,231,210,.17); border-radius: 14px; background: linear-gradient(120deg, rgba(110,231,210,.09), rgba(104,168,255,.055)); }
+    .result-label { color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    .result-value { margin-top: 7px; color: var(--accent); font-size: 30px; font-weight: 850; letter-spacing: -.05em; }
+    .result-note { margin-top: 5px; color: var(--muted); font-size: 10px; line-height: 1.55; }
+    .pinout-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 15px; flex-wrap: wrap; margin: 23px 0 15px; }
+    .pinout-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(240px, .8fr); gap: 15px; }
+    .pin-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .pin-button { min-height: 62px; padding: 9px; border: 1px solid var(--line); border-radius: 11px; color: var(--text); background: var(--panel-2); text-align: left; }
+    .pin-button:hover, .pin-button.active { border-color: rgba(110,231,210,.36); background: var(--accent-dim); }
+    .pin-button strong { display: block; color: var(--accent); font-family: ui-monospace, monospace; font-size: 11px; }
+    .pin-button span { display: block; margin-top: 5px; color: var(--muted); font-size: 8px; line-height: 1.35; }
+    .pin-detail { min-height: 200px; }
+    .pin-detail .pin-big { margin: 8px 0 13px; color: var(--accent); font-family: ui-monospace, monospace; font-size: 32px; font-weight: 800; }
+    .pin-detail p { font-size: 11px; line-height: 1.7; }
+    .notice { margin-top: 14px; padding: 12px 13px; border: 1px solid rgba(255,189,118,.2); border-radius: 10px; color: #d9b88f; background: rgba(255,189,118,.06); font-size: 10px; line-height: 1.6; }
+    .project-layout { display: grid; grid-template-columns: minmax(250px, .7fr) minmax(0, 1.3fr); gap: 15px; margin-top: 23px; align-items: start; }
+    .project-form { display: grid; gap: 12px; }
+    .project-form label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 10px; font-weight: 700; }
+    .project-list { display: grid; gap: 10px; }
+    .project-card { padding: 16px; }
+    .project-card-top { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+    .project-card h3 { font-size: 13px; }
+    .project-card p { margin: 7px 0 12px; font-size: 10px; line-height: 1.6; }
+    .project-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 9px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .status { display: inline-flex; align-items: center; gap: 6px; color: var(--orange); font-size: 9px; font-weight: 800; }
+    .status.done { color: var(--green); }
+    .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .notes-layout { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 15px; margin-top: 23px; }
+    .notes-side { padding: 17px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+    .notes-side h3 { margin-bottom: 9px; }
+    .notes-side p { font-size: 10px; line-height: 1.7; }
+    .save-indicator { margin-top: 9px; color: var(--green); font-size: 10px; }
+    .modal-backdrop { position: fixed; z-index: 60; inset: 0; display: none; place-items: center; padding: 20px; background: rgba(3,8,13,.75); backdrop-filter: blur(7px); }
+    .modal-backdrop.open { display: grid; }
+    .modal { width: min(520px, 100%); padding: 22px; border: 1px solid var(--line-strong); border-radius: 18px; background: #111c2a; box-shadow: 0 24px 80px rgba(0,0,0,.45); animation: rise .18s ease both; }
+    .modal-head { display: flex; align-items: start; justify-content: space-between; gap: 15px; }
+    .modal-close { width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); background: transparent; font-size: 18px; }
+    .modal p { font-size: 11px; line-height: 1.7; }
+    .modal-specs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0; }
+    .spec-box { padding: 11px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.025); }
+    .spec-box span { display: block; color: var(--muted); font-size: 9px; }
+    .spec-box strong { display: block; margin-top: 5px; font-size: 11px; }
+    .toast { position: fixed; z-index: 90; right: 25px; bottom: 24px; max-width: min(360px, calc(100% - 40px)); padding: 12px 15px; border: 1px solid rgba(110,231,210,.22); border-radius: 11px; color: var(--text); background: #172638; box-shadow: var(--shadow); font-size: 11px; opacity: 0; transform: translateY(10px); pointer-events: none; transition: .2s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .mobile-menu { display: none; }
+    .footer-note { margin-top: 30px; padding-top: 15px; border-top: 1px solid var(--line); color: #596d83; font-size: 9px; text-align: center; }
+    @media (max-width: 1100px) {
+      .main { padding-right: 26px; padding-left: 26px; }
+      .component-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 780px) {
+      .sidebar { width: 100%; height: auto; inset: 0 0 auto; padding: 12px 14px; flex-direction: row; align-items: center; border-right: 0; border-bottom: 1px solid var(--line); }
+      .brand { padding: 0; }
+      .brand-mark { width: 34px; height: 34px; }
+      .brand-name { font-size: 13px; }
+      .brand-tag, .nav-label, .sidebar-bottom { display: none; }
+      .nav-list { display: flex; gap: 3px; margin-left: auto; }
+      .nav-button { width: 38px; min-height: 38px; padding: 0; justify-content: center; }
+      .nav-button .nav-text { display: none; }
+      .nav-icon svg { width: 17px; height: 17px; }
+      .main { margin-left: 0; padding: 70px 18px 35px; }
+      .topbar { height: 56px; }
+      .hero { grid-template-columns: 1fr; padding: 24px; }
+      .hero-art { display: none; }
+      .two-col, .calc-layout, .pinout-layout, .project-layout, .notes-layout { grid-template-columns: 1fr; }
+      .notes-side { order: -1; }
+      .page { padding-top: 25px; }
+    }
+    @media (max-width: 500px) {
+      .main { padding-right: 13px; padding-left: 13px; }
+      .top-actions { gap: 7px; }
+      .date-pill { display: none; }
+      .hero { padding: 20px; }
+      .stats-grid { gap: 8px; }
+      .stat-card { min-height: 76px; padding: 11px; gap: 9px; }
+      .stat-icon { width: 31px; height: 31px; flex-basis: 31px; }
+      .stat-value { font-size: 17px; }
+      .component-grid { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .pin-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .section-heading { align-items: start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3M16 3v3M8 18v3M16 18v3M3 8h3M3 16h3M18 8h3M18 16h3"/><rect x="6" y="6" width="12" height="12" rx="2"/><path d="m9 12 2 2 4-4"/></svg>
+        </div>
+        <div><div class="brand-name">BENCHLAB</div><div class="brand-tag">ENGINEERING WORKSPACE</div></div>
+      </div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav-list">
+        <button class="nav-button active" data-page="overview" aria-current="page"><span class="nav-icon">⌂</span><span class="nav-text">Overview</span></button>
+        <button class="nav-button" data-page="components"><span class="nav-icon">▦</span><span class="nav-text">Components</span></button>
+        <button class="nav-button" data-page="calculators"><span class="nav-icon">∑</span><span class="nav-text">Calculators</span></button>
+        <button class="nav-button" data-page="pinouts"><span class="nav-icon">⌗</span><span class="nav-text">Pinout reference</span></button>
+        <button class="nav-button" data-page="projects"><span class="nav-icon">▤</span><span class="nav-text">My projects</span></button>
+        <button class="nav-button" data-page="notes"><span class="nav-icon">✎</span><span class="nav-text">Lab notes</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-tip"><div class="tip-label">Lab principle 01</div><p>Measure twice, connect once. Keep your wiring tidy and your notes clearer than your breadboard.</p></div>
+        <div class="sidebar-foot">BENCHLAB · BUILD WITH CURIOSITY</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumbs">Workspace <span aria-hidden="true">/</span> <strong id="breadcrumb-current">Overview</strong></div>
+        <div class="top-actions"><div class="date-pill" id="today-date">YOUR WORKSPACE</div><div class="avatar" aria-label="Builder profile">BL</div></div>
+      </header>
+
+      <section class="page active" id="page-overview" aria-labelledby="overview-title">
+        <div class="eyebrow">Your engineering desk</div>
+        <h1 id="overview-title">Build something<br>that works.</h1>
+        <p class="page-intro">A focused workspace for electronics, robotics and curious minds. Find components, run quick calculations, check pinouts and keep your builds organised.</p>
+        <div class="hero">
+          <div class="hero-copy">
+            <div class="eyebrow">Welcome to BenchLab</div>
+            <h2>Think it.<br>Wire it. Test it.</h2>
+            <p>Everything you need at your workbench, gathered in one place. Start with a component, solve a circuit, or pick up where your latest build left off.</p>
+            <div class="hero-actions"><button class="button primary" data-go="components">Explore components ↗</button><button class="button" data-go="calculators">Open calculators</button></div>
+          </div>
+          <div class="hero-art" aria-hidden="true"><div class="chip-outer"><span class="chip-line top"></span><span class="chip-line bottom"></span><span class="chip-line left"></span><span class="chip-line right"></span><div class="chip-inner"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="11" y="11" width="26" height="26" rx="4"/><path d="M18 18h12v12H18zM24 3v8M24 37v8M3 24h8M37 24h8M7 7l6 6M35 35l6 6M41 7l-6 6M13 35l-6 6"/><circle cx="24" cy="24" r="2" fill="currentColor"/></svg></div></div></div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-icon">▦</div><div><div class="stat-value" id="stat-components">10</div><div class="stat-label">Reference components</div></div></div>
+          <div class="stat-card"><div class="stat-icon blue">▤</div><div><div class="stat-value" id="stat-projects">0</div><div class="stat-label">Your saved projects</div></div></div>
+          <div class="stat-card"><div class="stat-icon orange">∑</div><div><div class="stat-value">03</div><div class="stat-label">Built-in calculators</div></div></div>
+          <div class="stat-card"><div class="stat-icon">✎</div><div><div class="stat-value" id="stat-notes">0</div><div class="stat-label">Words in your lab notes</div></div></div>
+        </div>
+        <div class="section-heading"><div><h2>Quick access</h2><p>Jump straight into a tool.</p></div></div>
+        <div class="two-col">
+          <div class="panel"><div class="panel-head"><h3>Workbench shortcuts</h3><span class="sub">TOOLS</span></div><div class="quick-grid">
+            <button class="quick-card" data-go="components"><span class="quick-icon">▦</span><strong>Component explorer</strong><span>Browse your parts library ↗</span></button>
+            <button class="quick-card" data-go="calculators"><span class="quick-icon">∑</span><strong>Circuit calculators</strong><span>Check values in seconds ↗</span></button>
+            <button class="quick-card" data-go="pinouts"><span class="quick-icon">⌗</span><strong>Pinout reference</strong><span>Find the right pin ↗</span></button>
+            <button class="quick-card" data-go="projects"><span class="quick-icon">▤</span><strong>Project workspace</strong><span>Organise your next build ↗</span></button>
+          </div></div>
+          <div class="panel"><div class="panel-head"><h3>Good lab habits</h3><span class="sub">FIELD NOTES</span></div><div class="activity-list">
+            <div class="activity-row"><span class="activity-dot"></span><div><strong>Check the supply voltage</strong><span>Confirm the module's allowed input before powering it.</span></div></div>
+            <div class="activity-row"><span class="activity-dot" style="background:var(--accent-2)"></span><div><strong>Share a common ground</strong><span>Most wired modules need a common reference ground.</span></div></div>
+            <div class="activity-row"><span class="activity-dot" style="background:var(--orange)"></span><div><strong>Test one change at a time</strong><span>Small, repeatable tests make debugging easier.</span></div></div>
+          </div></div>
+        </div>
+        <div class="footer-note">BenchLab is an educational reference. Always verify component limits and board-specific pinouts before wiring.</div>
+      </section>
+
+      <section class="page" id="page-components" aria-labelledby="components-title">
+        <div class="eyebrow">Know your hardware</div><h1 id="components-title">Component explorer</h1>
+        <p class="page-intro">A quick-reference library for common electronics and robotics parts. Search by name, category or what a component does.</p>
+        <div class="toolbar"><div class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input class="field" id="component-search" type="search" placeholder="Search components..." autocomplete="off"></div><span class="tag" id="component-count">10 ITEMS</span></div>
+        <div class="filter-row" id="component-filters"><button class="filter-button active" data-category="All">All</button><button class="filter-button" data-category="Boards">Boards</button><button class="filter-button" data-category="Sensors">Sensors</button><button class="filter-button" data-category="Displays">Displays</button><button class="filter-button" data-category="Input devices">Input devices</button><button class="filter-button" data-category="Motor drivers">Motor drivers</button><button class="filter-button" data-category="Wireless">Wireless</button><button class="filter-button" data-category="Power">Power</button></div>
+        <div class="component-grid" id="component-grid"></div>
+        <div class="footer-note">Specifications can differ between breakout-board manufacturers. Check the exact module documentation before connecting power.</div>
+      </section>
+
+      <section class="page" id="page-calculators" aria-labelledby="calculators-title">
+        <div class="eyebrow">Quick maths, better builds</div><h1 id="calculators-title">Circuit calculators</h1>
+        <p class="page-intro">Work out basic electrical values without leaving your workspace. Enter your values and the result updates instantly.</p>
+        <div class="calc-layout">
+          <div class="calc-options" id="calc-options">
+            <button class="calc-option active" data-calc="ohms"><span class="option-icon">Ω</span><span><strong>Ohm's law</strong><small>Voltage, resistance and current</small></span></button>
+            <button class="calc-option" data-calc="divider"><span class="option-icon">⌁</span><span><strong>Voltage divider</strong><small>Estimate output voltage</small></span></button>
+            <button class="calc-option" data-calc="led"><span class="option-icon">◉</span><span><strong>LED resistor</strong><small>Choose a series resistor</small></span></button>
+          </div>
+          <div class="panel calc-workspace"><div class="panel-head"><div><h2 id="calc-title">Ohm's law</h2><div class="sub" id="calc-subtitle">Calculate current from voltage and resistance.</div></div><span class="tag">LIVE</span></div><div class="calc-formula" id="calc-formula">I = V ÷ R</div><div class="form-grid" id="calc-fields"></div><div class="result-box"><div class="result-label" id="result-label">Calculated current</div><div class="result-value" id="calc-result">0.020 A</div><div class="result-note" id="calc-note">Current through the circuit.</div></div></div>
+        </div>
+        <div class="footer-note">These calculators use ideal basic formulas and do not account for every real-world component tolerance or operating condition.</div>
+      </section>
+
+      <section class="page" id="page-pinouts" aria-labelledby="pinouts-title">
+        <div class="eyebrow">Connect with confidence</div><h1 id="pinouts-title">Pinout reference</h1>
+        <p class="page-intro">Select a board and tap a pin to inspect its common role. Use this as a quick reminder, then confirm the exact board revision's documentation.</p>
+        <div class="pinout-toolbar"><div><h2 id="board-name">Arduino Uno R3</h2><p style="margin:5px 0 0;font-size:10px;">Interactive pin reference</p></div><select class="select" id="board-select" style="max-width:220px;"><option value="uno">Arduino Uno R3</option><option value="esp32">ESP32-S3 · generic reference</option></select></div>
+        <div class="pinout-layout"><div class="panel"><div class="panel-head"><h3>Available pins</h3><span class="sub" id="pin-count">20 PINS</span></div><div class="pin-grid" id="pin-grid"></div></div><div class="panel pin-detail" id="pin-detail"><div class="eyebrow">Pin details</div><div class="pin-big">D13</div><h3>Digital pin 13</h3><p>Digital input/output. On the Arduino Uno R3, this pin is also connected to the onboard LED.</p><div class="tag">GPIO</div></div></div>
+        <div class="notice" id="pinout-notice">Power pins and signal pins are different. Never connect a motor, high-current load or unknown voltage directly to a GPIO pin.</div>
+      </section>
+
+      <section class="page" id="page-projects" aria-labelledby="projects-title">
+        <div class="eyebrow">From idea to prototype</div><h1 id="projects-title">My projects</h1>
+        <p class="page-intro">Keep a small record of what you're building, what it should do and whether it's still in progress. Your list is saved in this browser.</p>
+        <div class="project-layout">
+          <div class="panel"><div class="panel-head"><h2>New project</h2><span class="tag">ADD</span></div><form class="project-form" id="project-form">
+            <div><label for="project-name">Project name</label><input class="field" id="project-name" name="name" maxlength="60" placeholder="e.g. Line-following rover" required></div>
+            <div><label for="project-category">Category</label><select class="select" id="project-category" name="category"><option>Robotics</option><option>Embedded systems</option><option>IoT</option><option>Electronics</option><option>Other</option></select></div>
+            <div><label for="project-description">What are you building?</label><textarea class="textarea" id="project-description" name="description" maxlength="280" placeholder="A short goal or description..." style="min-height:105px;"></textarea></div>
+            <button class="button primary" type="submit">Save project +</button>
+          </form></div>
+          <div><div class="panel-head" style="margin:0 0 13px;"><h2>Your workspace</h2><span class="sub" id="project-total">0 PROJECTS</span></div><div class="project-list" id="project-list"></div></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-notes" aria-labelledby="notes-title">
+        <div class="eyebrow">Write it down, figure it out</div><h1 id="notes-title">Lab notes</h1>
+        <p class="page-intro">Keep pin mappings, test results, ideas and debugging observations in one place. Your notes save automatically in this browser.</p>
+        <div class="notes-layout"><div class="panel"><div class="panel-head"><h2>Notebook</h2><span class="tag">AUTO-SAVE</span></div><textarea class="textarea" id="lab-notes" placeholder="Start with a test objective...&#10;&#10;What did you connect?&#10;What did you expect to happen?&#10;What actually happened?"></textarea><div class="save-indicator" id="notes-save-status" aria-live="polite">Ready to write.</div></div><aside class="notes-side"><h3>A useful test note</h3><p><strong style="color:var(--text);">1. Objective</strong><br>What are you trying to confirm?</p><p><strong style="color:var(--text);">2. Setup</strong><br>List the board, modules, wiring and power source.</p><p><strong style="color:var(--text);">3. Observation</strong><br>Record readings, errors and unexpected behaviour.</p><p><strong style="color:var(--text);">4. Next step</strong><br>Change one thing and test again.</p></aside></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="component-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal"><div class="modal-head"><div><div class="eyebrow" id="modal-category">COMPONENT</div><h2 id="modal-title" style="margin-top:7px;">Component name</h2></div><button class="modal-close" id="modal-close" aria-label="Close dialog">×</button></div><p id="modal-description"></p><div class="modal-specs"><div class="spec-box"><span>Interface</span><strong id="modal-interface">—</strong></div><div class="spec-box"><span>Typical role</span><strong id="modal-role">—</strong></div></div><div class="notice" id="modal-note" style="margin:0;">Always check the documentation for your exact board or module.</div></div></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    "use strict";
+    (() => {
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+      const STORAGE = { projects: "benchlab-projects-v1", notes: "benchlab-notes-v1" };
+
+      const BASE_COMPONENTS = [
+        { id: "arduino-uno", name: "Arduino Uno R3", category: "Boards", symbol: "A", description: "A beginner-friendly microcontroller board for learning electronics and prototyping.", interface: "GPIO · UART · I²C · SPI", role: "Microcontroller", note: "The Uno R3 uses 5 V logic. Check current limits and the official pinout before connecting modules." },
+        { id: "esp32-s3", name: "ESP32-S3", category: "Boards", symbol: "E", description: "A capable microcontroller family with Wi-Fi, Bluetooth LE and flexible peripherals.", interface: "GPIO · UART · I²C · SPI · USB", role: "Wireless MCU", note: "ESP32-S3 GPIO is 3.3 V logic and is not 5 V tolerant. Pin exposure varies by development board." },
+        { id: "mpu6050", name: "MPU6050", category: "Sensors", symbol: "↗", description: "A 6-axis motion sensor combining a 3-axis accelerometer and 3-axis gyroscope.", interface: "I²C", role: "Motion sensing", note: "Breakout-board power requirements differ. Confirm the module's regulator and logic-level design." },
+        { id: "dht11", name: "DHT11", category: "Sensors", symbol: "◌", description: "A basic digital sensor for measuring ambient temperature and relative humidity.", interface: "Digital data", role: "Environment sensing", note: "It is relatively slow and less precise than many newer temperature and humidity sensors." },
+        { id: "neo6m", name: "NEO-6M GPS", category: "Sensors", symbol: "◎", description: "A GNSS receiver module commonly used to obtain position and time information.", interface: "UART", role: "Location tracking", note: "A clear view of the sky improves reception. Check the breakout's input voltage and UART logic levels." },
+        { id: "oled", name: "0.96-inch OLED", category: "Displays", symbol: "▣", description: "A compact monochrome display often used for sensor readouts and small device interfaces.", interface: "Usually I²C or SPI", role: "Visual output", note: "Controller chips and pin arrangements vary. Check whether your display is I²C or SPI before wiring." },
+        { id: "tft", name: "SPI TFT Display", category: "Displays", symbol: "▤", description: "A colour display module for dashboards, controls and embedded graphical interfaces.", interface: "SPI", role: "Visual output", note: "Confirm the display logic voltage, backlight requirements and driver chip for your exact module." },
+        { id: "drv8825", name: "DRV8825", category: "Motor drivers", symbol: "↻", description: "A stepper motor driver that accepts STEP and DIR signals from a controller.", interface: "STEP · DIR", role: "Stepper control", note: "Set the current limit correctly and follow the carrier-board wiring instructions. The motor supply can be hazardous to the driver if miswired." },
+        { id: "nrf24", name: "nRF24L01+", category: "Wireless", symbol: "⌁", description: "A 2.4 GHz transceiver for short-range wireless communication between devices.", interface: "SPI", role: "Wireless link", note: "The transceiver supply is 3.3 V. Use a stable supply and suitable decoupling close to the module." },
+        { id: "buck", name: "Buck converter", category: "Power", symbol: "↓", description: "A switching regulator that steps a higher DC voltage down to a lower DC voltage.", interface: "DC input / output", role: "Power regulation", note: "Check the input range, output setting, polarity and current rating before connecting a load." }
+      ];
+
+      
+      
+      const MY_COMPONENTS = [
+        { id: "raspberry-pi-5", name: "Raspberry Pi 5", category: "Boards", symbol: "π", description: "A powerful single-board computer for robotics, computer vision, automation and Linux-based projects.", interface: "GPIO · USB · HDMI · CSI · I²C · SPI", role: "Single-board computer", note: "GPIO operates at 3.3 V and is not 5 V tolerant." },
+        { id: "esp32-s3-devkit", name: "ESP32-S3 DevKit", category: "Boards", symbol: "E", description: "A wireless microcontroller development board with flexible peripherals for embedded projects.", interface: "GPIO · UART · I²C · SPI · USB · Wi-Fi", role: "Wireless microcontroller", note: "GPIO operates at 3.3 V and is not 5 V tolerant." },
+        { id: "lidar-sensor", name: "LiDAR Distance Sensor", category: "Sensors", symbol: "⌁", description: "Uses laser light to measure distance and detect objects for robotics and mapping.", interface: "UART or I²C (module dependent)", role: "Distance measurement and mapping", note: "Check the sensor's voltage, interface and measurement range." },
+        { id: "bench-power-supply", name: "Adjustable DC Power Supply", category: "Power", symbol: "⚡", description: "Provides controlled DC voltage for testing and powering electronic circuits.", interface: "Adjustable DC output", role: "Circuit testing and power", note: "Set voltage and current limits before connecting a circuit." },
+        { id: "arduino-uno-r4", name: "Arduino Uno R4", category: "Boards", symbol: "A", description: "A 32-bit Arduino development board for electronics, sensors and hardware prototyping.", interface: "GPIO · UART · I²C · SPI · USB", role: "Microcontroller development", note: "Check the exact R4 variant and its voltage requirements." },
+        { id: "esp32cam", name: "ESP32-CAM", category: "Boards", symbol: "📷", description: "A compact ESP32-based development board with an onboard camera for image capture and wireless projects.", interface: "GPIO · UART · SPI · Wi-Fi", role: "Camera and wireless controller", note: "Use a stable power supply capable of handling Wi-Fi and camera current peaks." },
+        { id: "ws2812b", name: "WS2812B LED Ring", category: "Displays", symbol: "◉", description: "An addressable RGB LED ring where each LED can be controlled individually.", interface: "Single-wire digital data", role: "RGB lighting and visual feedback", note: "Connect grounds together and check the data voltage compatibility of your controller." },
+        { id: "rotary-encoder", name: "Rotary Encoder", category: "Input devices", symbol: "↻", description: "A rotary input device that detects rotation and direction, often with a built-in push button.", interface: "Digital GPIO · Quadrature", role: "Menu navigation and adjustment", note: "Use pull-ups and handle contact bounce in software." },
+        { id: "joystick-module", name: "Dual-axis Joystick", category: "Input devices", symbol: "✛", description: "A two-axis analog joystick with a push button for directional user input.", interface: "2 × Analog · Digital switch", role: "Robot and interface control", note: "Keep analog output voltage within the microcontroller's ADC input limits." },
+        { id: "hcsr04", name: "HC-SR04 Ultrasonic Sensor", category: "Sensors", symbol: "⌁", description: "An ultrasonic distance sensor that measures distance using trigger and echo signals.", interface: "Digital Trigger · Echo", role: "Obstacle and distance detection", note: "The Echo signal is typically 5 V. Use a voltage divider with 3.3 V GPIO boards." }
+      ];
+
+      const ALL_COMPONENTS = [...BASE_COMPONENTS, ...MY_COMPONENTS];
+      const state = { page: "overview", componentCategory: "All", componentSearch: "", calc: "ohms", selectedPin: null, toastTimer: null };
+      const storageRead = (key, fallback) => {
+        try { const value = localStorage.getItem(key); return value === null ? fallback : JSON.parse(value); }
+        catch (error) { console.warn("BenchLab storage read failed:", error); return fallback; }
+      };
+      const storageWrite = (key, value) => {
+        try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+        catch (error) { console.warn("BenchLab storage write failed:", error); showToast("Could not save: browser storage may be unavailable."); return false; }
+      };
+      const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+      const showToast = message => {
+        const toast = $("#toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+      };
+      const formatNumber = (number, digits = 3) => Number(number).toLocaleString(undefined, { maximumFractionDigits: digits });
+
+      function openPage(page) {
+        const target = $("#page-" + page);
+        if (!target) return;
+        state.page = page;
+        $$(".page").forEach(section => section.classList.toggle("active", section.id === "page-" + page));
+        $$(".nav-button").forEach(button => {
+          const active = button.dataset.page === page;
+          button.classList.toggle("active", active);
+          if (active) button.setAttribute("aria-current", "page"); else button.removeAttribute("aria-current");
+        });
+        const activeNav = $(`.nav-button[data-page="${page}"] .nav-text`);
+        $("#breadcrumb-current").textContent = activeNav ? activeNav.textContent : page;
+        if (page === "components") renderComponents();
+        if (page === "projects") renderProjects();
+        if (page === "pinouts") renderPins();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function renderComponents() {
+        const query = state.componentSearch.trim().toLowerCase();
+        const items = ALL_COMPONENTS.filter(item => {
+          const categoryMatch = state.componentCategory === "All" || item.category.toLowerCase() === state.componentCategory.toLowerCase();
+          const searchMatch = !query || [item.name, item.category, item.description, item.interface, item.role].join(" ").toLowerCase().includes(query);
+          return categoryMatch && searchMatch;
+        });
+        $("#component-count").textContent = `${items.length} ITEMS`;
+        $("#stat-components").textContent = ALL_COMPONENTS.length;
+        const grid = $("#component-grid");
+        if (!items.length) {
+          grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">No matching components. Try another search or category.</div>';
+          return;
+        }
+        grid.innerHTML = items.map(item => `<button class="component-card" data-component="${esc(item.id)}"><div class="component-top"><span class="component-symbol">${esc(item.symbol || "•")}</span><span class="tag">${esc(item.category)}</span></div><h3>${esc(item.name)}</h3><p>${esc(item.description)}</p><div class="component-meta"><span>${esc(item.interface)}</span><span>View details ↗</span></div></button>`).join("");
+      }
+
+      function openComponent(id) {
+        const item = ALL_COMPONENTS.find(component => component.id === id);
+        if (!item) return;
+        $("#modal-category").textContent = item.category.toUpperCase();
+        $("#modal-title").textContent = item.name;
+        $("#modal-description").textContent = item.description;
+        $("#modal-interface").textContent = item.interface;
+        $("#modal-role").textContent = item.role;
+        $("#modal-note").textContent = item.note || "Check the manufacturer's documentation for the exact module.";
+        $("#component-modal").classList.add("open");
+        $("#modal-close").focus();
+      }
+      function closeComponent() { $("#component-modal").classList.remove("open"); }
+
+      const CALCULATORS = {
+        ohms: { title: "Ohm's law", subtitle: "Calculate current from voltage and resistance.", formula: "I = V ÷ R", resultLabel: "Calculated current", note: "Current through the circuit.", fields: [{ id: "voltage", label: "Voltage (V)", value: 5, min: 0 }, { id: "resistance", label: "Resistance (Ω)", value: 250, min: 0 }], calculate: v => ({ value: v.voltage / v.resistance, unit: "A", note: `Power: ${formatNumber((v.voltage * v.voltage) / v.resistance, 3)} W` }) },
+        divider: { title: "Voltage divider", subtitle: "Estimate the output voltage from two resistors.", formula: "Vout = Vin × R₂ ÷ (R₁ + R₂)", resultLabel: "Output voltage", note: "Voltage measured across the lower resistor R₂.", fields: [{ id: "vin", label: "Input voltage (V)", value: 5, min: 0 }, { id: "r1", label: "Upper resistor R₁ (Ω)", value: 10000, min: 0 }, { id: "r2", label: "Lower resistor R₂ (Ω)", value: 10000, min: 0 }], calculate: v => ({ value: v.vin * v.r2 / (v.r1 + v.r2), unit: "V", note: `Divider current: ${formatNumber(v.vin / (v.r1 + v.r2) * 1000, 3)} mA` }) },
+        led: { title: "LED resistor", subtitle: "Estimate a series resistor for a single LED.", formula: "R = (Vsupply − Vf) ÷ I", resultLabel: "Minimum calculated resistance", note: "Choose the next suitable standard resistor value at or above the result.", fields: [{ id: "supply", label: "Supply voltage (V)", value: 5, min: 0 }, { id: "forward", label: "LED forward voltage (V)", value: 2, min: 0 }, { id: "current", label: "Target current (mA)", value: 10, min: 0 }], calculate: v => ({ value: (v.supply - v.forward) / (v.current / 1000), unit: "Ω", note: `Estimated resistor power: ${formatNumber(Math.pow(v.supply - v.forward, 2) / ((v.supply - v.forward) / (v.current / 1000)), 3)} W` }) }
+      };
+
+      function renderCalculator() {
+        const calc = CALCULATORS[state.calc];
+        if (!calc) return;
+        $$(".calc-option").forEach(button => button.classList.toggle("active", button.dataset.calc === state.calc));
+        $("#calc-title").textContent = calc.title;
+        $("#calc-subtitle").textContent = calc.subtitle;
+        $("#calc-formula").textContent = calc.formula;
+        $("#result-label").textContent = calc.resultLabel;
+        $("#calc-fields").innerHTML = calc.fields.map(field => `<div class="form-field"><label for="calc-${field.id}">${esc(field.label)}</label><input class="field calc-input" id="calc-${field.id}" data-calc-field="${field.id}" type="number" min="${field.min}" step="any" value="${field.value}"></div>`).join("");
+        calculateNow();
+      }
+      function calculateNow() {
+        const calc = CALCULATORS[state.calc];
+        const values = {};
+        for (const field of calc.fields) {
+          const input = $(`[data-calc-field="${field.id}"]`);
+          const value = input ? Number(input.value) : NaN;
+          if (!Number.isFinite(value) || value < 0) return setCalcError("Enter valid non-negative numbers in every field.");
+          values[field.id] = value;
+        }
+        if ((state.calc === "ohms" && values.resistance === 0) || (state.calc === "divider" && values.r1 + values.r2 === 0) || (state.calc === "led" && values.current === 0)) return setCalcError("The denominator must be greater than zero.");
+        if (state.calc === "led" && values.supply <= values.forward) return setCalcError("Supply voltage must be greater than the LED forward voltage.");
+        const result = calc.calculate(values);
+        if (!Number.isFinite(result.value) || result.value < 0) return setCalcError("These values do not produce a valid result.");
+        $("#calc-result").textContent = `${formatNumber(result.value, 4)} ${result.unit}`;
+        $("#calc-note").textContent = result.note || calc.note;
+      }
+      function setCalcError(message) { $("#calc-result").textContent = "—"; $("#calc-note").textContent = message; }
+
+      const UNO_PINS = [
+        ["D0", "UART RX", "Serial receive pin. It is shared with USB serial communication on the Uno."], ["D1", "UART TX", "Serial transmit pin. It is shared with USB serial communication on the Uno."],
+        ["D2", "Digital I/O", "Digital input/output. Also supports an external interrupt."], ["D3", "PWM", "Digital I/O with PWM output capability and external interrupt support."],
+        ["D4", "Digital I/O", "General-purpose digital input/output."], ["D5", "PWM", "Digital I/O with PWM output capability."],
+        ["D6", "PWM", "Digital I/O with PWM output capability."], ["D7", "Digital I/O", "General-purpose digital input/output."],
+        ["D8", "Digital I/O", "General-purpose digital input/output."], ["D9", "PWM", "Digital I/O with PWM output capability."],
+        ["D10", "PWM / SPI SS", "PWM output and SPI slave-select function."], ["D11", "PWM / SPI MOSI", "PWM output and SPI MOSI function."],
+        ["D12", "SPI MISO", "Digital I/O and SPI MISO function."], ["D13", "SPI SCK / LED", "SPI clock and the onboard LED connection."],
+        ["A0", "Analog input", "Analog input channel. It can also be used as digital I/O."], ["A1", "Analog input", "Analog input channel. It can also be used as digital I/O."],
+        ["A2", "Analog input", "Analog input channel. It can also be used as digital I/O."], ["A3", "Analog input", "Analog input channel. It can also be used as digital I/O."],
+        ["A4", "Analog / SDA", "Analog input and I²C data (SDA)."], ["A5", "Analog / SCL", "Analog input and I²C clock (SCL)."]
+      ];
+      const ESP_PINS = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,21,35,36,37,38,39,40,41,42,43,44,45,46,47,48].map(number => {
+        let note = "General-purpose I/O with peripheral functions selected in software. Check whether this GPIO is exposed on your exact development board.";
+        if ([0,3,45,46].includes(number)) note = "This pin may have boot-strapping or special startup behaviour. Check the ESP32-S3 datasheet and your board schematic before using it.";
+        if ([19,20].includes(number)) note = "These GPIOs are associated with native USB functions on ESP32-S3 designs; check board routing before repurposing.";
+        return [`GPIO ${number}`, "GPIO / peripheral", note];
+      });
+      function renderPins() {
+        const board = $("#board-select").value;
+        const pins = board === "uno" ? UNO_PINS : ESP_PINS;
+        $("#board-name").textContent = board === "uno" ? "Arduino Uno R3" : "ESP32-S3 · generic reference";
+        $("#pin-count").textContent = `${pins.length} PINS`;
+        $("#pinout-notice").textContent = board === "uno" ? "Uno R3 reference: digital pins operate at 5 V logic. Avoid short circuits and stay within the board's per-pin and total current limits." : "ESP32-S3 reference: GPIO uses 3.3 V logic and is not 5 V tolerant. Pin exposure and special functions vary by development board; consult its pinout and schematic.";
+        const grid = $("#pin-grid");
+        grid.innerHTML = pins.map((pin, index) => `<button class="pin-button${state.selectedPin === pin[0] ? " active" : ""}" data-pin-index="${index}"><strong>${esc(pin[0])}</strong><span>${esc(pin[1])}</span></button>`).join("");
+        if (!state.selectedPin || !pins.some(pin => pin[0] === state.selectedPin)) state.selectedPin = board === "uno" ? "D13" : "GPIO 1";
+        showPinDetail(pins);
+      }
+      function showPinDetail(pins) {
+        const pin = pins.find(item => item[0] === state.selectedPin) || pins[0];
+        if (!pin) return;
+        $("#pin-detail").innerHTML = `<div class="eyebrow">Pin details</div><div class="pin-big">${esc(pin[0])}</div><h3>${esc(pin[1])}</h3><p>${esc(pin[2])}</p><div class="tag">${$("#board-select").value === "uno" ? "ARDUINO UNO R3" : "ESP32-S3 REFERENCE"}</div>`;
+        $$(".pin-button").forEach(button => button.classList.toggle("active", pins[Number(button.dataset.pinIndex)]?.[0] === state.selectedPin));
+      }
+
+      let projects = storageRead(STORAGE.projects, []);
+      if (!Array.isArray(projects)) projects = [];
+      function saveProjects() { storageWrite(STORAGE.projects, projects); updateStats(); }
+      function renderProjects() {
+        $("#project-total").textContent = `${projects.length} PROJECT${projects.length === 1 ? "" : "S"}`;
+        const list = $("#project-list");
+        if (!projects.length) {
+          list.innerHTML = '<div class="empty-state">Your workspace is clear. Add your first build using the form on the left.</div>';
+          return;
+        }
+        list.innerHTML = projects.map(project => `<article class="project-card"><div class="project-card-top"><div><span class="tag">${esc(project.category)}</span><h3 style="margin-top:9px;">${esc(project.name)}</h3></div><span class="status${project.done ? " done" : ""}">${project.done ? "Completed" : "In progress"}</span></div><p>${esc(project.description || "No description added yet.")}</p><div class="project-card-foot"><span class="sub" style="color:var(--muted);font-size:9px;">Added ${esc(project.date || "recently")}</span><div style="display:flex;gap:6px;"><button class="button small" data-project-action="toggle" data-project-id="${esc(project.id)}">${project.done ? "Reopen" : "Complete"}</button><button class="button small danger" data-project-action="delete" data-project-id="${esc(project.id)}">Delete</button></div></div></article>`).join("");
+      }
+      function updateStats() {
+        $("#stat-projects").textContent = projects.length;
+        const notes = $("#lab-notes").value.trim();
+        $("#stat-notes").textContent = notes ? notes.split(/\s+/).length : 0;
+      }
+
+      function initNotes() {
+        const saved = storageRead(STORAGE.notes, "");
+        $("#lab-notes").value = typeof saved === "string" ? saved : "";
+        updateStats();
+      }
+
+      function initDate() {
+        const now = new Date();
+        $("#today-date").textContent = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(now).toUpperCase();
+      }
+
+      function bindEvents() {
+        $$(".nav-button").forEach(button => button.addEventListener("click", () => openPage(button.dataset.page)));
+        $$('[data-go]').forEach(button => button.addEventListener("click", () => openPage(button.dataset.go)));
+        $("#component-search").addEventListener("input", event => { state.componentSearch = event.target.value; renderComponents(); });
+        $("#component-filters").addEventListener("click", event => {
+          const button = event.target.closest("[data-category]");
+          if (!button) return;
+          state.componentCategory = button.dataset.category;
+          $$(".filter-button").forEach(item => item.classList.toggle("active", item === button));
+          renderComponents();
+        });
+        $("#component-grid").addEventListener("click", event => { const card = event.target.closest("[data-component]"); if (card) openComponent(card.dataset.component); });
+        $("#modal-close").addEventListener("click", closeComponent);
+        $("#component-modal").addEventListener("click", event => { if (event.target === $("#component-modal")) closeComponent(); });
+        document.addEventListener("keydown", event => { if (event.key === "Escape") closeComponent(); });
+        $("#calc-options").addEventListener("click", event => { const option = event.target.closest("[data-calc]"); if (!option) return; state.calc = option.dataset.calc; renderCalculator(); });
+        $("#calc-fields").addEventListener("input", calculateNow);
+        $("#board-select").addEventListener("change", () => { state.selectedPin = null; renderPins(); });
+        $("#pin-grid").addEventListener("click", event => {
+          const button = event.target.closest("[data-pin-index]");
+          if (!button) return;
+          const pins = $("#board-select").value === "uno" ? UNO_PINS : ESP_PINS;
+          state.selectedPin = pins[Number(button.dataset.pinIndex)]?.[0] || null;
+          showPinDetail(pins);
+        });
+        $("#project-form").addEventListener("submit", event => {
+          event.preventDefault();
+          const name = $("#project-name").value.trim();
+          if (!name) { showToast("Give your project a name first."); return; }
+          const project = { id: String(Date.now()) + Math.random().toString(16).slice(2, 6), name, category: $("#project-category").value, description: $("#project-description").value.trim(), done: false, date: new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(new Date()) };
+          projects.unshift(project);
+          saveProjects(); renderProjects(); event.target.reset(); showToast("Project saved to your workspace.");
+        });
+        $("#project-list").addEventListener("click", event => {
+          const button = event.target.closest("[data-project-action]");
+          if (!button) return;
+          const project = projects.find(item => item.id === button.dataset.projectId);
+          if (!project) return;
+          if (button.dataset.projectAction === "toggle") project.done = !project.done;
+          if (button.dataset.projectAction === "delete") projects = projects.filter(item => item.id !== project.id);
+          saveProjects(); renderProjects();
+          showToast(button.dataset.projectAction === "delete" ? "Project removed." : (project.done ? "Project marked complete." : "Project reopened."));
+        });
+        let noteSaveTimer;
+        $("#lab-notes").addEventListener("input", () => {
+          $("#notes-save-status").textContent = "Saving…";
+          updateStats();
+          clearTimeout(noteSaveTimer);
+          noteSaveTimer = setTimeout(() => {
+            if (storageWrite(STORAGE.notes, $("#lab-notes").value)) $("#notes-save-status").textContent = "Saved in this browser.";
+          }, 350);
+        });
+      }
+
+      function init() {
+        initDate();
+        initNotes();
+        renderComponents();
+        renderCalculator();
+        renderPins();
+        renderProjects();
+        updateStats();
+        bindEvents();
+      }
+      init();
+    })();
+  </script>
+</body>
+</html>
